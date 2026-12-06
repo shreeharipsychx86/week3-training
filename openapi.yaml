@@ -1,0 +1,1254 @@
+openapi: 3.0.0
+info:
+  title: Invoice RAG
+  version: 1.0.0
+  description: ''
+servers:
+  - url: http://127.0.0.1:8000
+  - url: ''
+paths:
+  /health:
+    get:
+      summary: Health
+      responses:
+        '200':
+          description: Health
+          headers:
+            date:
+              schema:
+                type: string
+              example: Sun, 06 Dec 2026 17:21:00 GMT
+            server:
+              schema:
+                type: string
+              example: uvicorn
+            content-length:
+              schema:
+                type: integer
+              example: 96
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  services:
+                    type: object
+                    properties:
+                      vector_store_ok:
+                        type: boolean
+                      embedding_model_ok:
+                        type: boolean
+                      llm_ok:
+                        type: boolean
+              example:
+                status: healthy
+                services:
+                  vector_store_ok: true
+                  embedding_model_ok: true
+                  llm_ok: true
+  /ask:
+    post:
+      summary: Ask
+      responses:
+        '200':
+          description: Grounded
+          headers:
+            date:
+              schema:
+                type: string
+              example: Sun, 06 Dec 2026 17:21:13 GMT
+            server:
+              schema:
+                type: string
+              example: uvicorn
+            content-length:
+              schema:
+                type: integer
+              example: 245
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  query:
+                    type: string
+                  answer:
+                    type: object
+                    properties:
+                      answer:
+                        type: string
+                      abstained:
+                        type: boolean
+                      citations:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            source:
+                              type: string
+                            quote:
+                              type: string
+              examples:
+                Grounded:
+                  value:
+                    query: What is the total gross worth on invoice 25334980?
+                    answer:
+                      answer: The total gross worth on invoice 25334980 is $ 527,78.
+                      abstained: false
+                      citations:
+                        - source: 'Invoice no: 25334980'
+                          quote: |-
+                            Gross worth
+                            527,78
+                            $ 527,78
+                Abstained:
+                  value:
+                    query: >-
+                      What are the payment terms and shipping tracking number on
+                      invoice 64198159?
+                    answer:
+                      answer: >-
+                        ABSTAIN: The provided invoice context does not contain
+                        enough information to answer this question.
+                      abstained: true
+                      citations: []
+        '422':
+          description: Invalid Request
+          headers:
+            date:
+              schema:
+                type: string
+              example: Sun, 06 Dec 2026 17:28:11 GMT
+            server:
+              schema:
+                type: string
+              example: uvicorn
+            content-length:
+              schema:
+                type: integer
+              example: 88
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                        loc:
+                          type: array
+                          items:
+                            type: string
+                        msg:
+                          type: string
+                        input:
+                          type: object
+              example:
+                detail:
+                  - type: missing
+                    loc:
+                      - body
+                      - query
+                    msg: Field required
+                    input: {}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+            example:
+              query: What is the total gross worth on invoice 25334980?
+  /ingest:
+    post:
+      summary: Ingest
+      responses:
+        '200':
+          description: Ingest
+          headers:
+            date:
+              schema:
+                type: string
+              example: Sun, 06 Dec 2026 18:03:33 GMT
+            server:
+              schema:
+                type: string
+              example: uvicorn
+            content-length:
+              schema:
+                type: integer
+              example: 59
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uploads:
+                    type: array
+                    items:
+                      type: string
+              example:
+                uploads:
+                  - uploads\invoice_8986xlkcS2efLOaeC1BDSm.pdf
+        '400':
+          description: Ingest
+          headers:
+            date:
+              schema:
+                type: string
+              example: Sun, 06 Dec 2026 18:04:53 GMT
+            server:
+              schema:
+                type: string
+              example: uvicorn
+            content-length:
+              schema:
+                type: integer
+              example: 80
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+              example:
+                detail: >-
+                  Invalid file type. Only following file types are supported:
+                  ['pdf']
+        '422':
+          description: Ingest
+          headers:
+            date:
+              schema:
+                type: string
+              example: Sun, 06 Dec 2026 18:05:54 GMT
+            server:
+              schema:
+                type: string
+              example: uvicorn
+            content-length:
+              schema:
+                type: integer
+              example: 90
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                        loc:
+                          type: array
+                          items:
+                            type: string
+                        msg:
+                          type: string
+                        input:
+                          nullable: true
+              example:
+                detail:
+                  - type: missing
+                    loc:
+                      - body
+                      - files
+                    msg: Field required
+                    input: null
+  /:
+    get:
+      summary: Retrieve
+      responses:
+        '200':
+          description: Retrieve
+          headers:
+            date:
+              schema:
+                type: string
+              example: Sun, 06 Dec 2026 18:07:28 GMT
+            server:
+              schema:
+                type: string
+              example: uvicorn
+            content-length:
+              schema:
+                type: integer
+              example: 5111
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  grounds:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        metadata:
+                          type: object
+                          properties:
+                            source:
+                              type: string
+                        page_content:
+                          type: string
+                        score:
+                          type: number
+              example:
+                grounds:
+                  - metadata:
+                      source: invoice_949eyuzvtxLP8KOkitC35z.pdf
+                    page_content: >-
+                      Invoice no: 70158959
+
+
+                      Date of issue:
+
+
+                      Seller:
+
+
+                      Bailey-Smith Unit 6791 Box 3340 DPO AP 75336
+
+
+                      Tax Id: 944-96-5016
+
+
+                      ITEMS
+
+
+                      No.
+
+
+                      Description
+
+
+                      1.
+
+
+                      Clear Purple 10 Levels brightness Backlit V2 iPS LCD
+                      GameBoy Advance GBA Console
+
+
+                      2.
+
+
+                      Pre SEGA TOYS Game Console ASTRO CITY mini GAME
+
+
+                      3.
+
+
+                      Nintendo 64 N64 Console Complete in Box Mint Beautiful!
+                      From Japan!
+
+
+                      4.
+
+
+                      Microsoft Xbox Series X Console Pre-Order - CONFIRMED
+
+
+                      SUMMARY
+
+
+                      Total
+
+
+                      Qty
+
+
+                      2,00
+
+
+                      2,00
+
+
+                      2,00
+
+
+                      1,00
+
+
+                      VAT [%]
+
+
+                      10%
+
+
+                      09/25/2012
+
+
+                      Client:
+
+
+                      Hale Inc USS West FPO AA 96425
+
+
+                      Tax Id: 983-95-0275
+
+
+                      UM
+
+
+                      Net price
+
+
+                      Net worth
+
+
+                      VAT [%]
+
+
+                      each
+
+
+                      109,00
+
+
+                      218,00
+
+
+                      10%
+
+
+                      each
+
+
+                      189,00
+
+
+                      378,00
+
+
+                      10%
+
+
+                      each
+
+
+                      269,99
+
+
+                      539,98
+
+
+                      10%
+
+
+                      each
+
+
+                      849,99
+
+
+                      849,99
+
+
+                      10%
+
+
+                      Net worth
+
+
+                      VAT
+
+
+                      1 985,97
+
+
+                      198,60
+
+
+                      $ 1 985,97
+
+
+                      $ 198,60
+
+
+                      Gross worth
+
+
+                      239,80
+
+
+                      415,80
+
+
+                      593,98
+
+
+                      934,99
+
+
+                      Gross worth
+
+
+                      2 184,57
+
+
+                      $ 2 184,57
+                    score: 0.8
+                  - metadata:
+                      source: invoice_946IWqcFr1KP3tDdttYe9C.pdf
+                    page_content: >-
+                      Invoice no: 64198159
+
+
+                      Date of issue:
+
+
+                      Seller:
+
+
+                      Johnson LLC 15512 Leach Hills Apt. 734 West Dorothy, CA
+                      40571
+
+
+                      Tax Id: 976-81-6078
+
+
+                      ITEMS
+
+
+                      No.
+
+
+                      Description
+
+
+                      1.
+
+
+                      db Yellow Link Print Fit and Flare Sleeveless Dress Sz M/L
+
+
+                      2.
+
+
+                      LuLaRoe Nicole Dress Size Large 25
+
+
+                      3.
+
+
+                      Old Navy Womens Sleeveless Rayon Dress Hawaiian Floral
+                      Print Size XS
+
+
+                      4.
+
+
+                      FashionNova “Forecasting You” MAXI DRESS TAUPE SZ M
+
+
+                      5.
+
+
+                      NWT Modcloth Blue Floral Formal Full Length Maxi Dress
+
+
+                      SUMMARY
+
+
+                      Total
+
+
+                      Qty
+
+
+                      1,00
+
+
+                      3,00
+
+
+                      4,00
+
+
+                      1,00
+
+
+                      4,00
+
+
+                      VAT [%]
+
+
+                      10%
+
+
+                      04/03/2017
+
+
+                      Client:
+
+
+                      Hamilton-Henson 735 Susan Stravenue West David, MN 64544
+
+
+                      Tax Id: 972-97-2831
+
+
+                      UM
+
+
+                      Net price
+
+
+                      Net worth
+
+
+                      VAT [%]
+
+
+                      each
+
+
+                      14,99
+
+
+                      14,99
+
+
+                      10%
+
+
+                      each
+
+
+                      1,99
+
+
+                      5,97
+
+
+                      10%
+
+
+                      each
+
+
+                      12,00
+
+
+                      48,00
+
+
+                      10%
+
+
+                      each
+
+
+                      25,00
+
+
+                      25,00
+
+
+                      10%
+
+
+                      each
+
+
+                      65,00
+
+
+                      260,00
+
+
+                      10%
+
+
+                      Net worth
+
+
+                      VAT
+
+
+                      353,96
+
+
+                      35,40
+
+
+                      $ 353,96
+
+
+                      $ 35,40
+
+
+                      Gross worth
+
+
+                      16,49
+
+
+                      6,57
+
+
+                      52,80
+
+
+                      27,50
+
+
+                      286,00
+
+
+                      Gross worth
+
+
+                      389,36
+
+
+                      $ 389,36
+                    score: 0.72
+                  - metadata:
+                      source: invoice_8986xlkcS2efLOaeC1BDSm.pdf
+                    page_content: >-
+                      Invoice no: 78765548
+
+
+                      Date of issue:
+
+
+                      Seller:
+
+
+                      Ramsey PLC 07842 Phillip Shoal Suite 695 South
+                      Karenborough, WY 13487
+
+
+                      Tax Id: 943-77-0919
+
+
+                      ITEMS
+
+
+                      No.
+
+
+                      Description
+
+
+                      1.
+
+
+                      25 Inches Black Marble Center Table Top with Multi Stones
+                      Coffee Table for Home
+
+
+                      2.
+
+
+                      26"x26" Marble Black Top Coffee Table Inlay Floral
+                      Pietradura Art Christmas Gift
+
+
+                      3.
+
+
+                      Antique Vintage style hand carved table *Unique*
+
+
+                      SUMMARY
+
+
+                      Total
+
+
+                      Qty
+
+
+                      2,00
+
+
+                      2,00
+
+
+                      3,00
+
+
+                      VAT [%]
+
+
+                      10%
+
+
+                      01/03/2017
+
+
+                      Client:
+
+
+                      Hart, Lloyd and Strickland Unit 6663 Box 5182 DPO AP 93722
+
+
+                      Tax Id: 932-97-8522
+
+
+                      UM
+
+
+                      Net price
+
+
+                      Net worth
+
+
+                      VAT [%]
+
+
+                      each
+
+
+                      731,25
+
+
+                      1 462,50
+
+
+                      10%
+
+
+                      each
+
+
+                      1 489,00
+
+
+                      2 978,00
+
+
+                      10%
+
+
+                      each
+
+
+                      13 000,00
+
+
+                      39 000,00
+
+
+                      10%
+
+
+                      Net worth
+
+
+                      VAT
+
+
+                      43 440,50
+
+
+                      4 344,05
+
+
+                      $ 43 440,50
+
+
+                      $ 4 344,05
+
+
+                      Gross worth
+
+
+                      1 608,75
+
+
+                      3 275,80
+
+
+                      42 900,00
+
+
+                      Gross worth
+
+
+                      47 784,55
+
+
+                      $ 47 784,55
+                    score: 0.72
+                  - metadata:
+                      source: invoice_157NJy92VNAc6M5LZkB7lP.pdf
+                    page_content: >-
+                      Invoice no: 62203200
+
+
+                      Date of issue:
+
+
+                      Seller:
+
+
+                      Gardner, Trujillo and Steele 58290 Matthew Mountains Port
+                      Ashley, MI 56461
+
+
+                      Tax Id: 947-80-9761
+
+
+                      ITEMS
+
+
+                      No.
+
+
+                      Description
+
+
+                      1.
+
+
+                      Kamenstein Natural Hardwood Foldable 5 Bottle Wine Rack
+
+
+                      2.
+
+
+                      Halloween Skeleton Hand Stemless Single Wine Glass Black
+                      with Silver Zinc Alloy
+
+
+                      3.
+
+
+                      Gold Band Wine Glasses Clear glass round stems 2 12 ounce
+                      elegant stems
+
+
+                      4.
+
+
+                      Ol' Red Wine Glasses Ball Mason Jar Fancy Rednecks Set of
+                      2 New in Box
+
+
+                      5.
+
+
+                      Vintage Wine Basket Holder - 3 Bottles
+
+
+                      SUMMARY
+
+
+                      Total
+
+
+                      Qty
+
+
+                      3,00
+
+
+                      2,00
+
+
+                      4,00
+
+
+                      4,00
+
+
+                      5,00
+
+
+                      VAT [%]
+
+
+                      10%
+
+
+                      03/21/2011
+
+
+                      Client:
+
+
+                      Wilson Ltd 28216 Rivera Fork Suite 318 West Jason, ND
+                      42057
+
+
+                      Tax Id: 941-85-8180
+
+
+                      UM
+
+
+                      Net price
+
+
+                      Net worth
+
+
+                      VAT [%]
+
+
+                      each
+
+
+                      5,00
+
+
+                      15,00
+
+
+                      10%
+
+
+                      each
+
+
+                      24,99
+
+
+                      49,98
+
+
+                      10%
+
+
+                      each
+
+
+                      1,99
+
+
+                      7,96
+
+
+                      10%
+
+
+                      each
+
+
+                      35,00
+
+
+                      140,00
+
+
+                      10%
+
+
+                      each
+
+
+                      32,99
+
+
+                      164,95
+
+
+                      10%
+
+
+                      Net worth
+
+
+                      VAT
+
+
+                      377,89
+
+
+                      37,79
+
+
+                      $ 377,89
+
+
+                      $ 37,79
+
+
+                      Gross worth
+
+
+                      16,50
+
+
+                      54,98
+
+
+                      8,76
+
+
+                      154,00
+
+
+                      181,45
+
+
+                      Gross worth
+
+
+                      415,68
+
+
+                      $ 415,68
+                    score: 0.72
+                  - metadata:
+                      source: invoice_948WZXpYxts0q6xS4N8g3N.pdf
+                    page_content: >-
+                      Invoice no: 25334980
+
+
+                      Date of issue:
+
+
+                      Seller:
+
+
+                      Francis-Khan 01538 Lutz Junctions Apt. 769 Justinberg, MA
+                      36305
+
+
+                      Tax Id: 921-78-3203
+
+
+                      ITEMS
+
+
+                      No.
+
+
+                      Description
+
+
+                      1.
+
+
+                      HP ProDesk G1 Desktop Computer Core i3 3.4GHz 8GB 500GB HD
+                      19" LCD Windows 10 PC
+
+
+                      SUMMARY
+
+
+                      Total
+
+
+                      Qty
+
+
+                      4,00
+
+
+                      VAT [%]
+
+
+                      10%
+
+
+                      04/01/2018
+
+
+                      Client:
+
+
+                      Woods Inc 380 Johnson Parkways Wilkinston, IL 33188
+
+
+                      Tax Id: 992-71-2301
+
+
+                      UM
+
+
+                      Net price
+
+
+                      Net worth
+
+
+                      VAT [%]
+
+
+                      each
+
+
+                      119,95
+
+
+                      479,80
+
+
+                      10%
+
+
+                      Net worth
+
+
+                      VAT
+
+
+                      479,80
+
+
+                      47,98
+
+
+                      $ 479,80
+
+
+                      $ 47,98
+
+
+                      Gross worth
+
+
+                      527,78
+
+
+                      Gross worth
+
+
+                      527,78
+
+
+                      $ 527,78
+                    score: 0.71
+        '400':
+          description: Retrieve
+          headers:
+            date:
+              schema:
+                type: string
+              example: Sun, 06 Dec 2026 18:08:58 GMT
+            server:
+              schema:
+                type: string
+              example: uvicorn
+            content-length:
+              schema:
+                type: integer
+              example: 41
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+              example:
+                detail: Please provide a valid query
