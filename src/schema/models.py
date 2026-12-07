@@ -9,7 +9,7 @@ class GroundedCitation(BaseModel):
     )
     quote: str | None = Field(
         default=None,
-        max_length=300,
+        max_length=1500,
         description="Short exact snippet from the chunk supporting the claim, if applicable",
     )
 

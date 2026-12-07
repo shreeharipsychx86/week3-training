@@ -22,7 +22,7 @@ class Config(BaseSettings):
     langsmith_agent_environment: str
     chunk_size: int
     chunk_overlap: int
-    k: int
+    k: int = 10
     allowed_mime_types: list[str] = ["pdf"]
     system_prompt_path: str
 

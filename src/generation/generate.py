@@ -7,6 +7,7 @@ from client.vector_store import get_vector_store
 from config import config
 from logger import get_logger
 from prompts.prompt import prompt_template
+import json
 
 logger = get_logger(__name__)
 
@@ -29,7 +30,8 @@ retriever = get_retriever(
 
 def format_docs(docs):
     """Format retreived documents into a single string."""
-    return "\n\n".join(doc[0].page_content for doc in docs)
+    # docs_list = {"source": doc[0].metadata.get("source"),"page_content":doc[0].page_content}
+    return json.dumps([{"source": doc[0].metadata.get("source"),"page_content":doc[0].page_content} for doc in docs],ensure_ascii=False)
 
 
 def retrieval_chain_without_lcel(query: str):
