@@ -1,23 +1,28 @@
 openapi: 3.0.0
 info:
-  title: Invoice RAG
+  title: AI Invoice RAG
   version: 1.0.0
   description: ''
 servers:
+  - url: /
+    description: Current server (default)
   - url: http://127.0.0.1:8000
-  - url: ''
+    description: Local IPv4 server
+  - url: http://localhost:8000
+    description: Localhost server
+
 paths:
   /health:
     get:
-      summary: Health
+      summary: health
       responses:
         '200':
-          description: Health
+          description: Valid Health Request
           headers:
             date:
               schema:
                 type: string
-              example: Sun, 06 Dec 2026 17:21:00 GMT
+              example: Mon, 07 Dec 2026 10:28:37 GMT
             server:
               schema:
                 type: string
@@ -48,17 +53,58 @@ paths:
                   vector_store_ok: true
                   embedding_model_ok: true
                   llm_ok: true
-  /ask:
-    post:
-      summary: Ask
-      responses:
-        '200':
-          description: Grounded
+        '405':
+          description: Invalid Health Request
           headers:
             date:
               schema:
                 type: string
-              example: Sun, 06 Dec 2026 17:21:13 GMT
+              example: Mon, 07 Dec 2026 10:30:12 GMT
+            server:
+              schema:
+                type: string
+              example: uvicorn
+            allow:
+              schema:
+                type: string
+              example: GET
+            content-length:
+              schema:
+                type: integer
+              example: 31
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+              example:
+                detail: Method Not Allowed
+  /ingest:
+    post:
+      summary: ingest
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - files
+              properties:
+                files:
+                  type: string
+                  format: binary
+
+      responses:
+        '200':
+          description: Single Ingest
+          headers:
+            date:
+              schema:
+                type: string
+              example: Mon, 07 Dec 2026 10:32:24 GMT
             server:
               schema:
                 type: string
@@ -66,7 +112,1823 @@ paths:
             content-length:
               schema:
                 type: integer
-              example: 245
+              example: 63
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uploads:
+                    type: array
+                    items:
+                      type: string
+              examples:
+                Single Ingest:
+                  value:
+                    uploads:
+                      - uploads/invoice_51109373aWWwyhSIWIQYGHN9QD7.pdf
+                Multiple Ingest:
+                  value:
+                    uploads:
+                      - uploads/invoice_51109386bHAlau12LeNefSsKjP7.pdf
+                      - uploads/invoice_51109387YG3WRt6LbiCPLkqpeIe.pdf
+        '400':
+          description: Unsupported Ingest
+          headers:
+            date:
+              schema:
+                type: string
+              example: Mon, 07 Dec 2026 10:34:51 GMT
+            server:
+              schema:
+                type: string
+              example: uvicorn
+            content-length:
+              schema:
+                type: integer
+              example: 80
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+              example:
+                detail: >-
+                  Invalid file type. Only following file types are supported:
+                  ['pdf']
+        '422':
+          description: Missing File
+          headers:
+            date:
+              schema:
+                type: string
+              example: Mon, 07 Dec 2026 10:35:20 GMT
+            server:
+              schema:
+                type: string
+              example: uvicorn
+            content-length:
+              schema:
+                type: integer
+              example: 90
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                        loc:
+                          type: array
+                          items:
+                            type: string
+                        msg:
+                          type: string
+                        input:
+                          nullable: true
+              example:
+                detail:
+                  - type: missing
+                    loc:
+                      - body
+                      - files
+                    msg: Field required
+                    input: null
+  /retrieve:
+    post:
+      summary: retrieve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - query
+              properties:
+                query:
+                  type: string
+                  minLength: 1
+                  description: Search query. Blank or whitespace-only values are rejected with a 400.
+                  example: What payment method was used for invoice 62203200?
+      responses:
+        '200':
+          description: Valid Retrieve
+          headers:
+            date:
+              schema:
+                type: string
+              example: Mon, 07 Dec 2026 10:38:10 GMT
+            server:
+              schema:
+                type: string
+              example: uvicorn
+            content-length:
+              schema:
+                type: integer
+              example: 10667
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  grounds:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        metadata:
+                          type: object
+                          properties:
+                            source:
+                              type: string
+                        page_content:
+                          type: string
+                        score:
+                          type: number
+              example:
+                grounds:
+                  - metadata:
+                      source: invoice_51109310.pdf
+                    page_content: >-
+                      Invoice no: 51109310
+
+
+                      Date of issue:
+
+
+                      03/08/2023
+
+
+                      Seller:
+
+
+                      TechVision Distributors Pvt Ltd Plot 14, MIDC Industrial
+                      Area, Andheri East Mumbai, Maharashtra - 400093
+
+
+                      Tax Id: 27AABCT1234F1Z5 GSTIN: 27AABCT1234F1Z5
+
+
+                      ITEMS
+
+
+                      No.
+
+
+                      Description
+
+
+                      1.
+
+
+                      Logitech MX Master 3S Wireless Mouse
+
+
+                      2.
+
+
+                      LG 43 inch 4K UHD Smart WebOS TV
+
+
+                      3.
+
+
+                      Western Digital 2TB My Passport HDD
+
+
+                      4.
+
+
+                      Dell XPS 13 Intel i7 16GB 512GB
+
+
+                      SUMMARY
+
+
+                      Total
+
+
+                      Client:
+
+
+                      Surat Digital Mall 45 Ring Road Surat, Gujarat - 395002
+
+
+                      Tax Id: 288-23-2383
+
+
+                      Qty UM
+
+
+                      Net Price
+
+
+                      6.00 pcs
+
+
+                      9,348.00
+
+
+                      10.00 pcs
+
+
+                      35,103.00
+
+
+                      3.00 pcs
+
+
+                      5,997.00
+
+
+                      7.00 pcs
+
+
+                      112,033.00
+
+
+                      VAT %
+
+
+                      Net Worth
+
+
+                      10%
+
+
+                      1,209,340.00
+
+
+                      INR 1,209,340.00
+
+
+                      Net Worth VAT %
+
+
+                      Gross Worth
+
+
+                      56,088.00
+
+
+                      10%
+
+
+                      61,696.80
+
+
+                      351,030.00
+
+
+                      10% 386,133.00
+
+
+                      17,991.00
+
+
+                      10%
+
+
+                      19,790.10
+
+
+                      784,231.00
+
+
+                      10% 862,654.10
+
+
+                      VAT
+
+
+                      Gross Worth
+
+
+                      120,934.00
+
+
+                      1,330,274.00
+
+
+                      INR 120,934.00
+
+
+                      INR 1,330,274.00
+                    score: 0.71
+                  - metadata:
+                      source: invoice_51109311.pdf
+                    page_content: >-
+                      Invoice no: 51109311
+
+
+                      Date of issue:
+
+
+                      02/05/2023
+
+
+                      Seller:
+
+
+                      TechVision Distributors Pvt Ltd Plot 14, MIDC Industrial
+                      Area, Andheri East Mumbai, Maharashtra - 400093
+
+
+                      Tax Id: 27AABCT1234F1Z5 GSTIN: 27AABCT1234F1Z5
+
+
+                      ITEMS
+
+
+                      No.
+
+
+                      Description
+
+
+                      1.
+
+
+                      Sony Bravia 55 inch 4K OLED TV
+
+
+                      SUMMARY
+
+
+                      Total
+
+
+                      Client:
+
+
+                      Lucknow Electronics City 23 Hazratganj Lucknow, Uttar
+                      Pradesh - 226001
+
+
+                      Tax Id: 927-10-2059
+
+
+                      Qty UM
+
+
+                      Net Price
+
+
+                      Net Worth VAT %
+
+
+                      Gross Worth
+
+
+                      3.00 pcs
+
+
+                      108,128.00
+
+
+                      324,384.00
+
+
+                      10% 356,822.40
+
+
+                      VAT %
+
+
+                      Net Worth
+
+
+                      VAT
+
+
+                      Gross Worth
+
+
+                      10%
+
+
+                      324,384.00
+
+
+                      32,438.40
+
+
+                      356,822.40
+
+
+                      INR 324,384.00
+
+
+                      INR 32,438.40
+
+
+                      INR 356,822.40
+                    score: 0.71
+                  - metadata:
+                      source: invoice_51109303.pdf
+                    page_content: >-
+                      Invoice no: 51109303
+
+
+                      Date of issue:
+
+
+                      12/08/2023
+
+
+                      Seller:
+
+
+                      TechVision Distributors Pvt Ltd Plot 14, MIDC Industrial
+                      Area, Andheri East Mumbai, Maharashtra - 400093
+
+
+                      Tax Id: 27AABCT1234F1Z5 GSTIN: 27AABCT1234F1Z5
+
+
+                      ITEMS
+
+
+                      No.
+
+
+                      Description
+
+
+                      1.
+
+
+                      Samsung Galaxy S24 256GB Phantom Black
+
+
+                      2.
+
+
+                      Lenovo Tab P12 Pro 256GB Storm Grey
+
+
+                      3.
+
+
+                      TP-Link Archer AX73 WiFi 6 Router
+
+
+                      4.
+
+
+                      LG UltraGear 27 inch 165Hz Gaming Monitor
+
+
+                      SUMMARY
+
+
+                      Total
+
+
+                      Client:
+
+
+                      Mumbai Gadget House 78 Linking Road Mumbai, Maharashtra -
+                      400050
+
+
+                      Tax Id: 809-21-3533
+
+
+                      Qty UM
+
+
+                      Net Price
+
+
+                      Net Worth VAT %
+
+
+                      Gross Worth
+
+
+                      6.00 pcs
+
+
+                      69,613.00
+
+
+                      417,678.00
+
+
+                      10% 459,445.80
+
+
+                      5.00 pcs
+
+
+                      43,706.00
+
+
+                      218,530.00
+
+
+                      10% 240,383.00
+
+
+                      8.00 pcs
+
+
+                      12,767.00
+
+
+                      102,136.00
+
+
+                      10% 112,349.60
+
+
+                      7.00 pcs
+
+
+                      31,213.00
+
+
+                      218,491.00
+
+
+                      10% 240,340.10
+
+
+                      VAT %
+
+
+                      Net Worth
+
+
+                      VAT
+
+
+                      Gross Worth
+
+
+                      10%
+
+
+                      956,835.00
+
+
+                      95,683.50
+
+
+                      1,052,518.50
+
+
+                      INR 956,835.00
+
+
+                      INR 95,683.50
+
+
+                      INR 1,052,518.50
+                    score: 0.71
+                  - metadata:
+                      source: invoice_51109313.pdf
+                    page_content: >-
+                      Invoice no: 51109313
+
+
+                      Date of issue:
+
+
+                      13/12/2023
+
+
+                      Seller:
+
+
+                      TechVision Distributors Pvt Ltd Plot 14, MIDC Industrial
+                      Area, Andheri East Mumbai, Maharashtra - 400093
+
+
+                      Tax Id: 27AABCT1234F1Z5 GSTIN: 27AABCT1234F1Z5
+
+
+                      ITEMS
+
+
+                      No.
+
+
+                      Description
+
+
+                      1.
+
+
+                      Keychron K8 Pro Mechanical Keyboard
+
+
+                      2.
+
+
+                      LG 43 inch 4K UHD Smart WebOS TV
+
+
+                      3.
+
+
+                      Vivo X100 Pro 256GB Asteroid Black
+
+
+                      4.
+
+
+                      Samsung Galaxy Tab S9 256GB Graphite
+
+
+                      5.
+
+
+                      Lenovo Tab P12 Pro 256GB Storm Grey
+
+
+                      6.
+
+
+                      Apple MacBook Air M2 8GB 256GB Silver
+
+
+                      7.
+
+
+                      Asus VivoBook 16 Ryzen 7 16GB 512GB
+
+
+                      8.
+
+
+                      Realme GT 5 Pro 256GB Navigator Beige
+
+
+                      SUMMARY
+
+
+                      Total
+
+
+                      Client:
+
+
+                      Bhopal Smart Tech 78 MP Nagar Bhopal, Madhya Pradesh -
+                      462011
+
+
+                      Tax Id: 574-71-6635
+
+
+                      Qty UM
+
+
+                      Net Price
+
+
+                      Net Worth VAT %
+
+
+                      Gross Worth
+
+
+                      6.00 pcs
+
+
+                      13,958.00
+
+
+                      83,748.00
+
+
+                      10%
+
+
+                      92,122.80
+
+
+                      6.00 pcs
+
+
+                      42,382.00
+
+
+                      254,292.00
+
+
+                      10% 279,721.20
+
+
+                      7.00 pcs
+
+
+                      94,096.00
+
+
+                      658,672.00
+
+
+                      10% 724,539.20
+
+
+                      1.00 pcs
+
+
+                      84,832.00
+
+
+                      84,832.00
+
+
+                      10%
+
+
+                      93,315.20
+
+
+                      3.00 pcs
+
+
+                      39,690.00
+
+
+                      119,070.00
+
+
+                      10% 130,977.00
+
+
+                      4.00 pcs
+
+
+                      99,128.00
+
+
+                      396,512.00
+                    score: 0.7
+                  - metadata:
+                      source: invoice_51109302.pdf
+                    page_content: >-
+                      Invoice no: 51109302
+
+
+                      Date of issue:
+
+
+                      25/09/2023
+
+
+                      Seller:
+
+
+                      TechVision Distributors Pvt Ltd Plot 14, MIDC Industrial
+                      Area, Andheri East Mumbai, Maharashtra - 400093
+
+
+                      Tax Id: 27AABCT1234F1Z5 GSTIN: 27AABCT1234F1Z5
+
+
+                      ITEMS
+
+
+                      No.
+
+
+                      Description
+
+
+                      1.
+
+
+                      Apple MacBook Air M2 8GB 256GB Silver
+
+
+                      2.
+
+
+                      TP-Link Archer AX73 WiFi 6 Router
+
+
+                      3.
+
+
+                      Samsung Galaxy Tab S9 256GB Graphite
+
+
+                      4.
+
+
+                      LG UltraGear 27 inch 165Hz Gaming Monitor
+
+
+                      5.
+
+
+                      JBL Flip 6 Portable Bluetooth Speaker
+
+
+                      6.
+
+
+                      Vivo X100 Pro 256GB Asteroid Black
+
+
+                      SUMMARY
+
+
+                      Total
+
+
+                      Client:
+
+
+                      Sharma Tech Solutions 15 Connaught Place New Delhi, Delhi
+                      - 110001
+
+
+                      Tax Id: 322-76-5821
+
+
+                      Qty UM
+
+
+                      Net Price
+
+
+                      7.00 pcs
+
+
+                      102,933.00
+
+
+                      5.00 pcs
+
+
+                      15,075.00
+
+
+                      1.00 pcs
+
+
+                      76,786.00
+
+
+                      5.00 pcs
+
+
+                      28,169.00
+
+
+                      4.00 pcs
+
+
+                      11,692.00
+
+
+                      8.00 pcs
+
+
+                      90,026.00
+
+
+                      VAT %
+
+
+                      Net Worth
+
+
+                      10%
+
+
+                      1,780,513.00
+
+
+                      INR 1,780,513.00
+
+
+                      Net Worth VAT %
+
+
+                      Gross Worth
+
+
+                      720,531.00
+
+
+                      10% 792,584.10
+
+
+                      75,375.00
+
+
+                      10%
+
+
+                      82,912.50
+
+
+                      76,786.00
+
+
+                      10%
+
+
+                      84,464.60
+
+
+                      140,845.00
+
+
+                      10% 154,929.50
+
+
+                      46,768.00
+
+
+                      10%
+
+
+                      51,444.80
+
+
+                      720,208.00
+
+
+                      10% 792,228.80
+                    score: 0.7
+                  - metadata:
+                      source: invoice_51109309.pdf
+                    page_content: >-
+                      Invoice no: 51109309
+
+
+                      Date of issue:
+
+
+                      15/04/2023
+
+
+                      Seller:
+
+
+                      TechVision Distributors Pvt Ltd Plot 14, MIDC Industrial
+                      Area, Andheri East Mumbai, Maharashtra - 400093
+
+
+                      Tax Id: 27AABCT1234F1Z5 GSTIN: 27AABCT1234F1Z5
+
+
+                      ITEMS
+
+
+                      No.
+
+
+                      Description
+
+
+                      1.
+
+
+                      Lenovo Tab P12 Pro 256GB Storm Grey
+
+
+                      SUMMARY
+
+
+                      Total
+
+
+                      Client:
+
+
+                      Pune Gadget Zone 67 FC Road Pune, Maharashtra - 411004
+
+
+                      Tax Id: 405-39-5538
+
+
+                      Qty UM
+
+
+                      Net Price
+
+
+                      Net Worth VAT %
+
+
+                      Gross Worth
+
+
+                      6.00 pcs
+
+
+                      46,537.00
+
+
+                      279,222.00
+
+
+                      10% 307,144.20
+
+
+                      VAT %
+
+
+                      Net Worth
+
+
+                      VAT
+
+
+                      Gross Worth
+
+
+                      10%
+
+
+                      279,222.00
+
+
+                      27,922.20
+
+
+                      307,144.20
+
+
+                      INR 279,222.00
+
+
+                      INR 27,922.20
+
+
+                      INR 307,144.20
+                    score: 0.7
+                  - metadata:
+                      source: invoice_51109308.pdf
+                    page_content: >-
+                      Invoice no: 51109308
+
+
+                      Date of issue:
+
+
+                      31/07/2023
+
+
+                      Seller:
+
+
+                      TechVision Distributors Pvt Ltd Plot 14, MIDC Industrial
+                      Area, Andheri East Mumbai, Maharashtra - 400093
+
+
+                      Tax Id: 27AABCT1234F1Z5 GSTIN: 27AABCT1234F1Z5
+
+
+                      ITEMS
+
+
+                      No.
+
+
+                      Description
+
+
+                      1.
+
+
+                      Lenovo Tab P12 Pro 256GB Storm Grey
+
+
+                      2.
+
+
+                      Belkin MagSafe 3-in-1 Wireless Charger
+
+
+                      3.
+
+
+                      Apple iPhone 15 Pro 256GB Titanium
+
+
+                      4.
+
+
+                      Samsung Galaxy Tab S9 256GB Graphite
+
+
+                      SUMMARY
+
+
+                      Total
+
+
+                      Client:
+
+
+                      Ahmedabad Tech World 12 CG Road Ahmedabad, Gujarat -
+                      380009
+
+
+                      Tax Id: 554-43-2584
+
+
+                      Qty UM
+
+
+                      Net Price
+
+
+                      Net Worth VAT %
+
+
+                      Gross Worth
+
+
+                      5.00 pcs
+
+
+                      39,537.00
+
+
+                      197,685.00
+
+
+                      10% 217,453.50
+
+
+                      8.00 pcs
+
+
+                      9,748.00
+
+
+                      77,984.00
+
+
+                      10%
+
+
+                      85,782.40
+
+
+                      1.00 pcs
+
+
+                      117,132.00
+
+
+                      117,132.00
+
+
+                      10% 128,845.20
+
+
+                      6.00 pcs
+
+
+                      81,743.00
+
+
+                      490,458.00
+
+
+                      10% 539,503.80
+
+
+                      VAT %
+
+
+                      Net Worth
+
+
+                      VAT
+
+
+                      Gross Worth
+
+
+                      10%
+
+
+                      883,259.00
+
+
+                      88,325.90
+
+
+                      971,584.90
+
+
+                      INR 883,259.00
+
+
+                      INR 88,325.90
+
+
+                      INR 971,584.90
+                    score: 0.7
+                  - metadata:
+                      source: invoice_120rmD0LmznGSh7ScDTY6d.pdf
+                    page_content: >-
+                      Invoice no: 43973325
+
+
+                      Date of issue:
+
+
+                      Seller:
+
+
+                      Hernandez, Mcbride and Evans Unit 4575 Box 4099 DPO AE
+                      11912
+
+
+                      Tax Id: 971-84-7640
+
+
+                      ITEMS
+
+
+                      No.
+
+
+                      Description
+
+
+                      1.
+
+
+                      13 Inch Marble Coffee Table Stone Game Table Mother of
+                      Pearl with Check Pattern
+
+
+                      2.
+
+
+                      October Mist - Deer Metal Side Table by Rosemary Millette
+
+
+                      3.
+
+
+                      4'x2' Black Center Top Table Italian Marquetry Gemstone
+                      Art Columba's Day Gift
+
+
+                      4.
+
+
+                      36 Inches Marble Office Table Top with Multi Gemstones
+                      Work Dinning Table Top
+
+
+                      5.
+
+
+                      15 Inches Marble Bed Side Table Top Stone Coffee Table
+                      with Royal Inlay Work
+
+
+                      6.
+
+
+                      18" Handmade White Top Chess Table Inlaid Mosaic Gemstone
+                      Art Halloween Gift Art
+
+
+                      7.
+
+
+                      6'x3' Black Marble Dining Center Table Top Marquetry Inlay
+                      Outdoor Decor H3420A
+
+
+                      SUMMARY
+
+
+                      Total
+
+
+                      Qty
+
+
+                      3,00
+
+
+                      3,00
+
+
+                      1,00
+
+
+                      3,00
+
+
+                      1,00
+
+
+                      5,00
+
+
+                      3,00
+
+
+                      VAT [%]
+
+
+                      10%
+
+
+                      08/05/2013
+
+
+                      Client:
+
+
+                      Hunt LLC 556 Christine Flat Tammyburgh, NC 33927
+
+
+                      Tax Id: 954-90-0519
+
+
+                      UM
+
+
+                      Net price
+
+
+                      Net worth
+
+
+                      VAT [%]
+
+
+                      each
+
+
+                      301,75
+
+
+                      905,25
+
+
+                      10%
+
+
+                      each
+
+
+                      89,95
+
+
+                      269,85
+
+
+                      10%
+
+
+                      each
+
+
+                      3 688,00
+                    score: 0.7
+                  - metadata:
+                      source: invoice_51109305.pdf
+                    page_content: >-
+                      Invoice no: 51109305
+
+
+                      Date of issue:
+
+
+                      09/03/2024
+
+
+                      Seller:
+
+
+                      TechVision Distributors Pvt Ltd Plot 14, MIDC Industrial
+                      Area, Andheri East Mumbai, Maharashtra - 400093
+
+
+                      Tax Id: 27AABCT1234F1Z5 GSTIN: 27AABCT1234F1Z5
+
+
+                      ITEMS
+
+
+                      No.
+
+
+                      Description
+
+
+                      1.
+
+
+                      Belkin MagSafe 3-in-1 Wireless Charger
+
+
+                      2.
+
+
+                      Sony Alpha ZV-E10 Mirrorless Kit 16-50
+
+
+                      3.
+
+
+                      Boat Rockerz 550 Bluetooth Headphones
+
+
+                      4.
+
+
+                      Western Digital 2TB My Passport HDD
+
+
+                      5.
+
+
+                      Samsung Galaxy S24 256GB Phantom Black
+
+
+                      6.
+
+
+                      Dell XPS 13 Intel i7 16GB 512GB
+
+
+                      SUMMARY
+
+
+                      Total
+
+
+                      Client:
+
+
+                      Hyderabad IT Traders 56 Jubilee Hills Hyderabad, Telangana
+                      - 500033
+
+
+                      Tax Id: 570-19-4743
+
+
+                      Qty UM
+
+
+                      Net Price
+
+
+                      Net Worth VAT %
+
+
+                      Gross Worth
+
+
+                      9.00 pcs
+
+
+                      8,175.00
+
+
+                      73,575.00
+
+
+                      10%
+
+
+                      80,932.50
+
+
+                      10.00 pcs
+
+
+                      57,931.00
+
+
+                      579,310.00
+
+
+                      10% 637,241.00
+
+
+                      4.00 pcs
+
+
+                      1,921.00
+
+
+                      7,684.00
+
+
+                      10%
+
+
+                      8,452.40
+
+
+                      9.00 pcs
+
+
+                      6,432.00
+
+
+                      57,888.00
+
+
+                      10%
+
+
+                      63,676.80
+
+
+                      8.00 pcs
+
+
+                      72,370.00
+
+
+                      578,960.00
+
+
+                      10% 636,856.00
+
+
+                      7.00 pcs
+
+
+                      103,744.00
+
+
+                      726,208.00
+
+
+                      10% 798,828.80
+
+
+                      VAT %
+
+
+                      Net Worth
+
+
+                      VAT
+
+
+                      Gross Worth
+
+
+                      10%
+
+
+                      2,023,625.00
+                    score: 0.7
+                  - metadata:
+                      source: invoice_51109315.pdf
+                    page_content: >-
+                      Invoice no: 51109315
+
+
+                      Date of issue:
+
+
+                      13/02/2024
+
+
+                      Seller:
+
+
+                      TechVision Distributors Pvt Ltd Plot 14, MIDC Industrial
+                      Area, Andheri East Mumbai, Maharashtra - 400093
+
+
+                      Tax Id: 27AABCT1234F1Z5 GSTIN: 27AABCT1234F1Z5
+
+
+                      ITEMS
+
+
+                      No.
+
+
+                      Description
+
+
+                      1.
+
+
+                      TP-Link Archer AX73 WiFi 6 Router
+
+
+                      2.
+
+
+                      GoPro Hero 12 Black Action Camera
+
+
+                      3.
+
+
+                      Dell XPS 13 Intel i7 16GB 512GB
+
+
+                      4.
+
+
+                      Samsung Galaxy S24 256GB Phantom Black
+
+
+                      5.
+
+
+                      Samsung Galaxy Tab S9 256GB Graphite
+
+
+                      6.
+
+
+                      Apple iPhone 15 128GB Black
+
+
+                      7.
+
+
+                      Logitech MX Master 3S Wireless Mouse
+
+
+                      8.
+
+
+                      Realme GT 5 Pro 256GB Navigator Beige
+
+
+                      SUMMARY
+
+
+                      Total
+
+
+                      Client:
+
+
+                      Nagpur Electronics Plaza 56 Sitabuldi Main Road Nagpur,
+                      Maharashtra - 440012
+
+
+                      Tax Id: 951-12-8555
+
+
+                      Qty UM
+
+
+                      Net Price
+
+
+                      Net Worth VAT %
+
+
+                      Gross Worth
+
+
+                      3.00 pcs
+
+
+                      17,801.00
+
+
+                      53,403.00
+
+
+                      10%
+
+
+                      58,743.30
+
+
+                      4.00 pcs
+
+
+                      38,779.00
+
+
+                      155,116.00
+
+
+                      10% 170,627.60
+
+
+                      3.00 pcs
+
+
+                      98,992.00
+
+
+                      296,976.00
+
+
+                      10% 326,673.60
+
+
+                      4.00 pcs
+
+
+                      84,314.00
+
+
+                      337,256.00
+
+
+                      10% 370,981.60
+
+
+                      4.00 pcs
+
+
+                      76,910.00
+
+
+                      307,640.00
+
+
+                      10% 338,404.00
+
+
+                      2.00 pcs
+
+
+                      58,489.00
+                    score: 0.69
+        '400':
+          description: Invalid retrieve
+          headers:
+            date:
+              schema:
+                type: string
+              example: Mon, 07 Dec 2026 10:39:18 GMT
+            server:
+              schema:
+                type: string
+              example: uvicorn
+            content-length:
+              schema:
+                type: integer
+              example: 41
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+              example:
+                detail: Please provide a valid query
+  /ask:
+    post:
+      summary: Ask
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - query
+              properties:
+                query:
+                  type: string
+                  description: Natural-language question about the ingested invoices.
+                  example: What bank account was used to pay invoice 70158959?
+      responses:
+        '200':
+          description: Valid Ask
+          headers:
+            date:
+              schema:
+                type: string
+              example: Mon, 07 Dec 2026 10:41:21 GMT
+            server:
+              schema:
+                type: string
+              example: uvicorn
+            content-length:
+              schema:
+                type: integer
+              example: 347
           content:
             application/json:
               schema:
@@ -91,23 +1953,29 @@ paths:
                             quote:
                               type: string
               examples:
-                Grounded:
-                  value:
-                    query: What is the total gross worth on invoice 25334980?
-                    answer:
-                      answer: The total gross worth on invoice 25334980 is $ 527,78.
-                      abstained: false
-                      citations:
-                        - source: 'Invoice no: 25334980'
-                          quote: |-
-                            Gross worth
-                            527,78
-                            $ 527,78
-                Abstained:
+                Valid Ask:
                   value:
                     query: >-
-                      What are the payment terms and shipping tracking number on
-                      invoice 64198159?
+                      What is the invoice number for the invoice issued on
+                      08/05/2013?
+                    answer:
+                      answer: >-
+                        The invoice number for the invoice issued on 08/05/2013
+                        is 43973325 [invoice_120rmD0LmznGSh7ScDTY6d.pdf].
+                      abstained: false
+                      citations:
+                        - source: invoice_120rmD0LmznGSh7ScDTY6d.pdf
+                          quote: |-
+                            Invoice no: 43973325
+
+                            Date of issue:
+
+                            08/05/2013
+                Abstain Ask:
+                  value:
+                    query: >-
+                      What is the customer's bank routing number and shipping
+                      tracking ID in invoice number 43973325?
                     answer:
                       answer: >-
                         ABSTAIN: The provided invoice context does not contain
@@ -115,12 +1983,12 @@ paths:
                       abstained: true
                       citations: []
         '422':
-          description: Invalid Request
+          description: Invalid Ask
           headers:
             date:
               schema:
                 type: string
-              example: Sun, 06 Dec 2026 17:28:11 GMT
+              example: Mon, 07 Dec 2026 10:43:29 GMT
             server:
               schema:
                 type: string
@@ -166,1089 +2034,4 @@ paths:
                 query:
                   type: string
             example:
-              query: What is the total gross worth on invoice 25334980?
-  /ingest:
-    post:
-      summary: Ingest
-      responses:
-        '200':
-          description: Ingest
-          headers:
-            date:
-              schema:
-                type: string
-              example: Sun, 06 Dec 2026 18:03:33 GMT
-            server:
-              schema:
-                type: string
-              example: uvicorn
-            content-length:
-              schema:
-                type: integer
-              example: 59
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  uploads:
-                    type: array
-                    items:
-                      type: string
-              example:
-                uploads:
-                  - uploads\invoice_8986xlkcS2efLOaeC1BDSm.pdf
-        '400':
-          description: Ingest
-          headers:
-            date:
-              schema:
-                type: string
-              example: Sun, 06 Dec 2026 18:04:53 GMT
-            server:
-              schema:
-                type: string
-              example: uvicorn
-            content-length:
-              schema:
-                type: integer
-              example: 80
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  detail:
-                    type: string
-              example:
-                detail: >-
-                  Invalid file type. Only following file types are supported:
-                  ['pdf']
-        '422':
-          description: Ingest
-          headers:
-            date:
-              schema:
-                type: string
-              example: Sun, 06 Dec 2026 18:05:54 GMT
-            server:
-              schema:
-                type: string
-              example: uvicorn
-            content-length:
-              schema:
-                type: integer
-              example: 90
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  detail:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        type:
-                          type: string
-                        loc:
-                          type: array
-                          items:
-                            type: string
-                        msg:
-                          type: string
-                        input:
-                          nullable: true
-              example:
-                detail:
-                  - type: missing
-                    loc:
-                      - body
-                      - files
-                    msg: Field required
-                    input: null
-  /:
-    post:
-      summary: Retrieve
-      responses:
-        '200':
-          description: Retrieve
-          headers:
-            date:
-              schema:
-                type: string
-              example: Sun, 06 Dec 2026 18:07:28 GMT
-            server:
-              schema:
-                type: string
-              example: uvicorn
-            content-length:
-              schema:
-                type: integer
-              example: 5111
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  grounds:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        metadata:
-                          type: object
-                          properties:
-                            source:
-                              type: string
-                        page_content:
-                          type: string
-                        score:
-                          type: number
-              example:
-                grounds:
-                  - metadata:
-                      source: invoice_949eyuzvtxLP8KOkitC35z.pdf
-                    page_content: >-
-                      Invoice no: 70158959
-
-
-                      Date of issue:
-
-
-                      Seller:
-
-
-                      Bailey-Smith Unit 6791 Box 3340 DPO AP 75336
-
-
-                      Tax Id: 944-96-5016
-
-
-                      ITEMS
-
-
-                      No.
-
-
-                      Description
-
-
-                      1.
-
-
-                      Clear Purple 10 Levels brightness Backlit V2 iPS LCD
-                      GameBoy Advance GBA Console
-
-
-                      2.
-
-
-                      Pre SEGA TOYS Game Console ASTRO CITY mini GAME
-
-
-                      3.
-
-
-                      Nintendo 64 N64 Console Complete in Box Mint Beautiful!
-                      From Japan!
-
-
-                      4.
-
-
-                      Microsoft Xbox Series X Console Pre-Order - CONFIRMED
-
-
-                      SUMMARY
-
-
-                      Total
-
-
-                      Qty
-
-
-                      2,00
-
-
-                      2,00
-
-
-                      2,00
-
-
-                      1,00
-
-
-                      VAT [%]
-
-
-                      10%
-
-
-                      09/25/2012
-
-
-                      Client:
-
-
-                      Hale Inc USS West FPO AA 96425
-
-
-                      Tax Id: 983-95-0275
-
-
-                      UM
-
-
-                      Net price
-
-
-                      Net worth
-
-
-                      VAT [%]
-
-
-                      each
-
-
-                      109,00
-
-
-                      218,00
-
-
-                      10%
-
-
-                      each
-
-
-                      189,00
-
-
-                      378,00
-
-
-                      10%
-
-
-                      each
-
-
-                      269,99
-
-
-                      539,98
-
-
-                      10%
-
-
-                      each
-
-
-                      849,99
-
-
-                      849,99
-
-
-                      10%
-
-
-                      Net worth
-
-
-                      VAT
-
-
-                      1 985,97
-
-
-                      198,60
-
-
-                      $ 1 985,97
-
-
-                      $ 198,60
-
-
-                      Gross worth
-
-
-                      239,80
-
-
-                      415,80
-
-
-                      593,98
-
-
-                      934,99
-
-
-                      Gross worth
-
-
-                      2 184,57
-
-
-                      $ 2 184,57
-                    score: 0.8
-                  - metadata:
-                      source: invoice_946IWqcFr1KP3tDdttYe9C.pdf
-                    page_content: >-
-                      Invoice no: 64198159
-
-
-                      Date of issue:
-
-
-                      Seller:
-
-
-                      Johnson LLC 15512 Leach Hills Apt. 734 West Dorothy, CA
-                      40571
-
-
-                      Tax Id: 976-81-6078
-
-
-                      ITEMS
-
-
-                      No.
-
-
-                      Description
-
-
-                      1.
-
-
-                      db Yellow Link Print Fit and Flare Sleeveless Dress Sz M/L
-
-
-                      2.
-
-
-                      LuLaRoe Nicole Dress Size Large 25
-
-
-                      3.
-
-
-                      Old Navy Womens Sleeveless Rayon Dress Hawaiian Floral
-                      Print Size XS
-
-
-                      4.
-
-
-                      FashionNova “Forecasting You” MAXI DRESS TAUPE SZ M
-
-
-                      5.
-
-
-                      NWT Modcloth Blue Floral Formal Full Length Maxi Dress
-
-
-                      SUMMARY
-
-
-                      Total
-
-
-                      Qty
-
-
-                      1,00
-
-
-                      3,00
-
-
-                      4,00
-
-
-                      1,00
-
-
-                      4,00
-
-
-                      VAT [%]
-
-
-                      10%
-
-
-                      04/03/2017
-
-
-                      Client:
-
-
-                      Hamilton-Henson 735 Susan Stravenue West David, MN 64544
-
-
-                      Tax Id: 972-97-2831
-
-
-                      UM
-
-
-                      Net price
-
-
-                      Net worth
-
-
-                      VAT [%]
-
-
-                      each
-
-
-                      14,99
-
-
-                      14,99
-
-
-                      10%
-
-
-                      each
-
-
-                      1,99
-
-
-                      5,97
-
-
-                      10%
-
-
-                      each
-
-
-                      12,00
-
-
-                      48,00
-
-
-                      10%
-
-
-                      each
-
-
-                      25,00
-
-
-                      25,00
-
-
-                      10%
-
-
-                      each
-
-
-                      65,00
-
-
-                      260,00
-
-
-                      10%
-
-
-                      Net worth
-
-
-                      VAT
-
-
-                      353,96
-
-
-                      35,40
-
-
-                      $ 353,96
-
-
-                      $ 35,40
-
-
-                      Gross worth
-
-
-                      16,49
-
-
-                      6,57
-
-
-                      52,80
-
-
-                      27,50
-
-
-                      286,00
-
-
-                      Gross worth
-
-
-                      389,36
-
-
-                      $ 389,36
-                    score: 0.72
-                  - metadata:
-                      source: invoice_8986xlkcS2efLOaeC1BDSm.pdf
-                    page_content: >-
-                      Invoice no: 78765548
-
-
-                      Date of issue:
-
-
-                      Seller:
-
-
-                      Ramsey PLC 07842 Phillip Shoal Suite 695 South
-                      Karenborough, WY 13487
-
-
-                      Tax Id: 943-77-0919
-
-
-                      ITEMS
-
-
-                      No.
-
-
-                      Description
-
-
-                      1.
-
-
-                      25 Inches Black Marble Center Table Top with Multi Stones
-                      Coffee Table for Home
-
-
-                      2.
-
-
-                      26"x26" Marble Black Top Coffee Table Inlay Floral
-                      Pietradura Art Christmas Gift
-
-
-                      3.
-
-
-                      Antique Vintage style hand carved table *Unique*
-
-
-                      SUMMARY
-
-
-                      Total
-
-
-                      Qty
-
-
-                      2,00
-
-
-                      2,00
-
-
-                      3,00
-
-
-                      VAT [%]
-
-
-                      10%
-
-
-                      01/03/2017
-
-
-                      Client:
-
-
-                      Hart, Lloyd and Strickland Unit 6663 Box 5182 DPO AP 93722
-
-
-                      Tax Id: 932-97-8522
-
-
-                      UM
-
-
-                      Net price
-
-
-                      Net worth
-
-
-                      VAT [%]
-
-
-                      each
-
-
-                      731,25
-
-
-                      1 462,50
-
-
-                      10%
-
-
-                      each
-
-
-                      1 489,00
-
-
-                      2 978,00
-
-
-                      10%
-
-
-                      each
-
-
-                      13 000,00
-
-
-                      39 000,00
-
-
-                      10%
-
-
-                      Net worth
-
-
-                      VAT
-
-
-                      43 440,50
-
-
-                      4 344,05
-
-
-                      $ 43 440,50
-
-
-                      $ 4 344,05
-
-
-                      Gross worth
-
-
-                      1 608,75
-
-
-                      3 275,80
-
-
-                      42 900,00
-
-
-                      Gross worth
-
-
-                      47 784,55
-
-
-                      $ 47 784,55
-                    score: 0.72
-                  - metadata:
-                      source: invoice_157NJy92VNAc6M5LZkB7lP.pdf
-                    page_content: >-
-                      Invoice no: 62203200
-
-
-                      Date of issue:
-
-
-                      Seller:
-
-
-                      Gardner, Trujillo and Steele 58290 Matthew Mountains Port
-                      Ashley, MI 56461
-
-
-                      Tax Id: 947-80-9761
-
-
-                      ITEMS
-
-
-                      No.
-
-
-                      Description
-
-
-                      1.
-
-
-                      Kamenstein Natural Hardwood Foldable 5 Bottle Wine Rack
-
-
-                      2.
-
-
-                      Halloween Skeleton Hand Stemless Single Wine Glass Black
-                      with Silver Zinc Alloy
-
-
-                      3.
-
-
-                      Gold Band Wine Glasses Clear glass round stems 2 12 ounce
-                      elegant stems
-
-
-                      4.
-
-
-                      Ol' Red Wine Glasses Ball Mason Jar Fancy Rednecks Set of
-                      2 New in Box
-
-
-                      5.
-
-
-                      Vintage Wine Basket Holder - 3 Bottles
-
-
-                      SUMMARY
-
-
-                      Total
-
-
-                      Qty
-
-
-                      3,00
-
-
-                      2,00
-
-
-                      4,00
-
-
-                      4,00
-
-
-                      5,00
-
-
-                      VAT [%]
-
-
-                      10%
-
-
-                      03/21/2011
-
-
-                      Client:
-
-
-                      Wilson Ltd 28216 Rivera Fork Suite 318 West Jason, ND
-                      42057
-
-
-                      Tax Id: 941-85-8180
-
-
-                      UM
-
-
-                      Net price
-
-
-                      Net worth
-
-
-                      VAT [%]
-
-
-                      each
-
-
-                      5,00
-
-
-                      15,00
-
-
-                      10%
-
-
-                      each
-
-
-                      24,99
-
-
-                      49,98
-
-
-                      10%
-
-
-                      each
-
-
-                      1,99
-
-
-                      7,96
-
-
-                      10%
-
-
-                      each
-
-
-                      35,00
-
-
-                      140,00
-
-
-                      10%
-
-
-                      each
-
-
-                      32,99
-
-
-                      164,95
-
-
-                      10%
-
-
-                      Net worth
-
-
-                      VAT
-
-
-                      377,89
-
-
-                      37,79
-
-
-                      $ 377,89
-
-
-                      $ 37,79
-
-
-                      Gross worth
-
-
-                      16,50
-
-
-                      54,98
-
-
-                      8,76
-
-
-                      154,00
-
-
-                      181,45
-
-
-                      Gross worth
-
-
-                      415,68
-
-
-                      $ 415,68
-                    score: 0.72
-                  - metadata:
-                      source: invoice_948WZXpYxts0q6xS4N8g3N.pdf
-                    page_content: >-
-                      Invoice no: 25334980
-
-
-                      Date of issue:
-
-
-                      Seller:
-
-
-                      Francis-Khan 01538 Lutz Junctions Apt. 769 Justinberg, MA
-                      36305
-
-
-                      Tax Id: 921-78-3203
-
-
-                      ITEMS
-
-
-                      No.
-
-
-                      Description
-
-
-                      1.
-
-
-                      HP ProDesk G1 Desktop Computer Core i3 3.4GHz 8GB 500GB HD
-                      19" LCD Windows 10 PC
-
-
-                      SUMMARY
-
-
-                      Total
-
-
-                      Qty
-
-
-                      4,00
-
-
-                      VAT [%]
-
-
-                      10%
-
-
-                      04/01/2018
-
-
-                      Client:
-
-
-                      Woods Inc 380 Johnson Parkways Wilkinston, IL 33188
-
-
-                      Tax Id: 992-71-2301
-
-
-                      UM
-
-
-                      Net price
-
-
-                      Net worth
-
-
-                      VAT [%]
-
-
-                      each
-
-
-                      119,95
-
-
-                      479,80
-
-
-                      10%
-
-
-                      Net worth
-
-
-                      VAT
-
-
-                      479,80
-
-
-                      47,98
-
-
-                      $ 479,80
-
-
-                      $ 47,98
-
-
-                      Gross worth
-
-
-                      527,78
-
-
-                      Gross worth
-
-
-                      527,78
-
-
-                      $ 527,78
-                    score: 0.71
-        '400':
-          description: Retrieve
-          headers:
-            date:
-              schema:
-                type: string
-              example: Sun, 06 Dec 2026 18:08:58 GMT
-            server:
-              schema:
-                type: string
-              example: uvicorn
-            content-length:
-              schema:
-                type: integer
-              example: 41
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  detail:
-                    type: string
-              example:
-                detail: Please provide a valid query
+              query: What is the invoice number for the invoice issued on 08/05/2013?
