@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, status
 
 from logger import get_logger
-from retrieval.retrieve import retrieve
+from retrieval.retriever import Retriever
 from schema.models import RetrieveResponse
 
 router = APIRouter()
@@ -11,6 +11,8 @@ logger = get_logger(__name__)
 @router.post("/retrieve", response_model=RetrieveResponse)
 async def retrieve_data(body: dict):
 
+    retriever = Retriever()
+
     query = body.get("query", "")
     if len(query.strip()) == 0:
         raise HTTPException(
@@ -18,7 +20,7 @@ async def retrieve_data(body: dict):
             detail="Please provide a valid query",
         )
 
-    data = retrieve(query)
+    data = retriever.retrieve(query)
 
     if data is not None:
         logger.info("%s", data)

@@ -25,6 +25,7 @@ class Config(BaseSettings):
     k: int = 10
     allowed_mime_types: list[str] = ["pdf"]
     system_prompt_path: str
+    persist_directory: str
 
 
 config = Config()
